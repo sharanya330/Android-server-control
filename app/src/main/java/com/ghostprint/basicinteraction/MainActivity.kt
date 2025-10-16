@@ -5,7 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.view.View
+import android.util.Log
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
-    // Declare UI elements for FindViewById
+    // Using lateinit vars for FindViewById references
     private lateinit var buttonStartServer: Button
     private lateinit var buttonStopServer: Button
     private lateinit var buttonUpdateServer: Button
@@ -23,17 +23,14 @@ class MainActivity : AppCompatActivity() {
 
     private var isServerRunning = false
 
-    // Register the permissions callback, which handles the user's response to the
-    // system permissions dialog.
+    // Register the permissions callback
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted: Boolean ->
             if (isGranted) {
-                // Permission is granted. Continue with the service.
+                Log.d("MainActivity", "Notification permission granted.")
                 startServerService()
             } else {
-                // Permission denied. Notify the user.
                 Toast.makeText(this, "Notification permission denied. Cannot show service status.", Toast.LENGTH_LONG).show()
-                // We still proceed to try and start the service, but it might be less visible.
                 startServerService()
             }
         }
@@ -42,33 +39,35 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // 1. Initialize UI elements using FindViewById
+        // Initialize UI components using FindViewById
         buttonStartServer = findViewById(R.id.buttonStartServer)
         buttonStopServer = findViewById(R.id.buttonStopServer)
         buttonUpdateServer = findViewById(R.id.buttonUpdateServer)
         textStatus = findViewById(R.id.textStatus)
 
-        // Initialize server running state (assuming it's off when the app starts)
+        // Initialize server running state
         updateStatus(false)
 
-        // 2. Set up Click Listeners
         buttonStartServer.setOnClickListener {
-            // Check for Notification Permission before starting service (Android 13+)
+            // Only START action uses startForegroundService (as it starts the FGS)
             requestNotificationPermission()
         }
 
         buttonStopServer.setOnClickListener {
+            // STOP action uses startService to send a command
             stopServerService()
         }
 
         buttonUpdateServer.setOnClickListener {
-            // Dispatch the Update Server action
+            // UPDATE action uses startService to send a command, as the service might not be running
             val updateIntent = Intent(this, ServerService::class.java).apply {
                 action = ServerService.ACTION_UPDATE_DATA
             }
-            // Use startForegroundService() to ensure API compatibility for command delivery
-            ContextCompat.startForegroundService(this, updateIntent)
-            Toast.makeText(this, "Attempting to send data to server...", Toast.LENGTH_SHORT).show()
+            // MODIFICATION: Use startService for general commands (like data logging)
+            startService(updateIntent)
+
+            // Notification: Show a Toast that the command was sent
+            Toast.makeText(this, "Update command dispatched. Check Logcat for status.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -76,21 +75,17 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             when {
                 ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED -> {
-                    // Permission already granted
                     startServerService()
                 }
                 shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) -> {
-                    // Explain why permission is needed (in a real app, this would be a custom dialog)
                     Toast.makeText(this, "The app needs notification access to show the server status while running in the background.", Toast.LENGTH_LONG).show()
                     requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
                 else -> {
-                    // Request the permission
                     requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
         } else {
-            // Android 12 and below don't require this runtime permission
             startServerService()
         }
     }
@@ -100,7 +95,7 @@ class MainActivity : AppCompatActivity() {
             val startIntent = Intent(this, ServerService::class.java).apply {
                 action = ServerService.ACTION_START_FOREGROUND_SERVICE
             }
-            // Use startForegroundService() to launch a service that runs in the background
+            // Use startForegroundService() ONLY for the initial start to guarantee the foreground state
             ContextCompat.startForegroundService(this, startIntent)
             Toast.makeText(this, "Starting Server...", Toast.LENGTH_SHORT).show()
             updateStatus(true)
@@ -114,7 +109,7 @@ class MainActivity : AppCompatActivity() {
             val stopIntent = Intent(this, ServerService::class.java).apply {
                 action = ServerService.ACTION_STOP_FOREGROUND_SERVICE
             }
-            // Use startService to dispatch the stop command
+            // MODIFICATION: Use startService to dispatch the stop command
             startService(stopIntent)
             Toast.makeText(this, "Server stopped.", Toast.LENGTH_SHORT).show()
             updateStatus(false)
@@ -128,6 +123,8 @@ class MainActivity : AppCompatActivity() {
         textStatus.text = if (running) "Status: Running" else "Status: Stopped"
         buttonStartServer.isEnabled = !running
         buttonStopServer.isEnabled = running
-        buttonUpdateServer.isEnabled = running // Can only update if running
+
+        // Update button is always enabled
+        buttonUpdateServer.isEnabled = true
     }
 }

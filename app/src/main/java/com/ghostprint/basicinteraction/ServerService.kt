@@ -1,5 +1,5 @@
 package com.ghostprint.basicinteraction
-import kotlinx.coroutines.cancel
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -12,10 +12,10 @@ import android.os.IBinder
 import android.os.Looper
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -43,7 +43,6 @@ class ServerService : Service() {
             ACTION_STOP_FOREGROUND_SERVICE -> stopForegroundServer()
             ACTION_UPDATE_DATA -> handleDataUpdate()
         }
-        // START_STICKY means the OS will try to recreate the service if it's killed
         return START_STICKY
     }
 
@@ -75,7 +74,7 @@ class ServerService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Server Control App")
             .setContentText("Server is currently running...")
-            // Use a standard system icon as a reliable fallback
+            // Use a standard system icon
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(pendingIntent) // Set the intent to launch the activity
@@ -87,18 +86,13 @@ class ServerService : Service() {
         val notification = createNotification().build()
         startForeground(JOB_ID, notification)
 
-        // ----------------------------------------------------
         // MOCK SERVER LOGIC START
-        // Replace this with actual server polling or monitoring logic
         scope.launch {
-            // This loop would typically run indefinitely, performing background tasks
-            // For now, we'll just show a toast indicating it started.
             with(Handler(Looper.getMainLooper())) {
                 post { Toast.makeText(applicationContext, "Server is active in the background.", Toast.LENGTH_LONG).show() }
             }
         }
         // MOCK SERVER LOGIC END
-        // ----------------------------------------------------
     }
 
     private fun stopForegroundServer() {
@@ -108,25 +102,29 @@ class ServerService : Service() {
     }
 
     private fun handleDataUpdate() {
-        // ----------------------------------------------------
         // MOCK DATA UPDATE LOGIC START
+        // This function is executed when the update button is pressed, regardless of server status.
         scope.launch {
             try {
-                // Simulate network latency for sending data to your database
-                delay(2500)
-                // Success: Notify the user on the main thread
+                // In a real app, this would be:
+                // 1. Log the data locally if the server is off.
+                // 2. Send the data immediately if the server is on.
+
+                // Simulating logging/sending latency
+                delay(1500)
+
+                // Confirmation toast
                 with(Handler(Looper.getMainLooper())) {
-                    post { Toast.makeText(applicationContext, "Data update successful! (MOCK)", Toast.LENGTH_SHORT).show() }
+                    post { Toast.makeText(applicationContext, "Data update successfully logged/dispatched.", Toast.LENGTH_SHORT).show() }
                 }
             } catch (e: Exception) {
-                // Handle network/database error
+                // Handle logging/network error
                 with(Handler(Looper.getMainLooper())) {
                     post { Toast.makeText(applicationContext, "Data update FAILED.", Toast.LENGTH_SHORT).show() }
                 }
             }
         }
         // MOCK DATA UPDATE LOGIC END
-        // ----------------------------------------------------
     }
 
     override fun onDestroy() {
