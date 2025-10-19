@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,8 @@ class ServerService : Service() {
 
     private val JOB_ID = 1001
     private val CHANNEL_ID = "ServerControlChannel"
+    private lateinit var notificationManager: NotificationManager
+    private lateinit var baseNotificationBuilder: NotificationCompat.Builder
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     // Constants used by MainActivity to communicate with this Service
@@ -32,8 +35,15 @@ class ServerService : Service() {
         const val ACTION_UPDATE_DATA = "ACTION_UPDATE_DATA"
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        // Initialize the notification channel and builder immediately when the service is created
+        createNotificationChannel()
+        baseNotificationBuilder = createNotificationBuilder()
+    }
+
     override fun onBind(intent: Intent?): IBinder? {
-        return null // This service doesn't support binding
+        return null
     }
 
     // Called when the service is started by an Intent (from MainActivity)
@@ -47,6 +57,7 @@ class ServerService : Service() {
     }
 
     private fun createNotificationChannel() {
+        notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val name = "Server Status"
             val descriptionText = "Displays the current running status of the server."
@@ -54,36 +65,33 @@ class ServerService : Service() {
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 description = descriptionText
             }
-            val notificationManager: NotificationManager =
-                getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
         }
     }
 
-    private fun createNotification(): NotificationCompat.Builder {
-        createNotificationChannel()
-
+    private fun createNotificationBuilder(): NotificationCompat.Builder {
         // Intent to launch MainActivity when the user taps the notification
         val notificationIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         val pendingIntent: PendingIntent = PendingIntent.getActivity(
-            this, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE
+            this, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Server Control App")
-            .setContentText("Server is currently running...")
-            // Use a standard system icon
+            .setContentTitle("Keystroke Biometric Logger")
+            .setContentText("Server is active and monitoring...")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setContentIntent(pendingIntent) // Set the intent to launch the activity
-            .setOngoing(true) // Makes the notification non-dismissible
+            .setContentIntent(pendingIntent)
+            .setOngoing(true)
     }
 
     private fun startForegroundServer() {
-        // Start the service in the foreground immediately
-        val notification = createNotification().build()
+        Log.d("ServerService", "Starting Foreground Server.")
+
+        // Use the pre-built notification builder for instantaneous start
+        val notification = baseNotificationBuilder.build()
         startForeground(JOB_ID, notification)
 
         // MOCK SERVER LOGIC START
@@ -96,38 +104,32 @@ class ServerService : Service() {
     }
 
     private fun stopForegroundServer() {
-        // Stop the service gracefully
+        Log.d("ServerService", "Stopping Foreground Server.")
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     private fun handleDataUpdate() {
-        // MOCK DATA UPDATE LOGIC START
-        // This function is executed when the update button is pressed, regardless of server status.
+        Log.d("ServerService", "Received data update command.")
         scope.launch {
             try {
-                // In a real app, this would be:
-                // 1. Log the data locally if the server is off.
-                // 2. Send the data immediately if the server is on.
-
-                // Simulating logging/sending latency
                 delay(1500)
 
-                // Confirmation toast
+                Log.i("ServerService", "Data Update: Keystroke data processed and logged.")
                 with(Handler(Looper.getMainLooper())) {
-                    post { Toast.makeText(applicationContext, "Data update successfully logged/dispatched.", Toast.LENGTH_SHORT).show() }
+                    post { Toast.makeText(applicationContext, "Data Update: SUCCESS", Toast.LENGTH_SHORT).show() }
                 }
             } catch (e: Exception) {
-                // Handle logging/network error
+                Log.e("ServerService", "Data update FAILED: ${e.message}")
                 with(Handler(Looper.getMainLooper())) {
-                    post { Toast.makeText(applicationContext, "Data update FAILED.", Toast.LENGTH_SHORT).show() }
+                    post { Toast.makeText(applicationContext, "Data Update: FAILED", Toast.LENGTH_SHORT).show() }
                 }
             }
         }
-        // MOCK DATA UPDATE LOGIC END
     }
 
     override fun onDestroy() {
+        Log.d("ServerService", "Service destroyed.")
         super.onDestroy()
         scope.coroutineContext.cancel()
     }

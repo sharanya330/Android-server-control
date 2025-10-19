@@ -11,34 +11,46 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Server Control Panel"
-        android:textSize="24sp"
+        android:text="Server Control Panel (Keystroke Logger)"
+        android:textSize="20sp"
         android:textStyle="bold"
-        android:layout_marginBottom="32dp"/>
+        android:layout_marginBottom="16dp"/>
+
+    <!-- New: Text box for keystroke data collection -->
+    <EditText
+        android:id="@+id/inputKeyLog"
+        android:layout_width="match_parent"
+        android:layout_height="100dp"
+        android:hint="Type here to capture keystroke dynamics..."
+        android:gravity="top|start"
+        android:inputType="textMultiLine"
+        android:padding="8dp"
+        android:background="@android:drawable/editbox_background_normal"
+        android:layout_marginBottom="24dp"/>
 
     <Button
         android:id="@+id/buttonStartServer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Start Server"
-        android:backgroundTint="@color/teal_700"
-        android:layout_marginBottom="16dp"/>
+        android:backgroundTint="#4CAF50"
+        android:layout_marginBottom="8dp"/>
 
     <Button
         android:id="@+id/buttonStopServer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Stop Server"
-        android:backgroundTint="@color/design_default_color_error"
-        android:layout_marginBottom="16dp"/>
+        android:backgroundTint="#F44336"
+        android:layout_marginBottom="8dp"/>
 
     <Button
         android:id="@+id/buttonUpdateServer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Update Server Data"
-        android:backgroundTint="@color/purple_500"
-        android:layout_marginBottom="32dp"/>
+        android:text="Log Keystroke Data"
+        android:backgroundTint="#2196F3"
+        android:layout_marginBottom="16dp"/>
 
     <TextView
         android:id="@+id/textStatus"
